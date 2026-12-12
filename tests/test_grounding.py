@@ -22,7 +22,7 @@ CASES = json.loads((ROOT / "eval/questions.json").read_text(encoding="utf8"))
 def qa():
     cfg = load_config({"KB_MIN_SCORE": "0.24", "AGENT_GREETING": "Xin chào!"})
     llm = AsyncMock()
-    llm.run_inference.return_value = "1"
+    llm.run_inference.return_value = "A"
     return GroundedQA(KnowledgeBase.from_file(ROOT / "knowledge/faq.md"), cfg, llm)
 
 
@@ -40,7 +40,7 @@ async def test_no_ungrounded_advice(qa, question):
     qa.llm.run_inference.assert_not_awaited()
 
 
-@pytest.mark.parametrize("output", ["0", "99", "1. Hãy kiện chủ nhà", None, ""])
+@pytest.mark.parametrize("output", ["X", "Z", "1", "15", "A. Hãy kiện chủ nhà", None, ""])
 async def test_untrusted_model_output(qa, output):
     qa.llm.run_inference.return_value = output
     assert (await qa.answer(CASES[0]["question"])).startswith(NOT_FOUND_REPLY["vi"])
@@ -68,3 +68,30 @@ async def test_timeout_does_not_speak_advice(qa):
 async def test_greeting(qa):
     assert await qa.answer("Xin chào!") == qa.cfg.greeting
     qa.llm.run_inference.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Cái đó làm thế nào?",
+        "Thủ tục ấy mất bao lâu?",
+        "Thủ tục này mất bao lâu?",
+        "Việc đó ở đâu?",
+    ],
+)
+async def test_vague_reference_without_topic_asks_back(qa, question):
+    assert await qa.answer(question) == "Bạn muốn hỏi về thủ tục nào?"
+    qa.llm.run_inference.assert_not_awaited()
+
+
+async def test_vague_reference_with_domain_term_is_not_asked_back(qa):
+    assert await qa.answer("Đăng ký tạm trú này mất mấy ngày?") != "Bạn muốn hỏi về thủ tục nào?"
+    qa.llm.run_inference.assert_awaited_once()
+
+
+async def test_vague_follow_up_uses_previous_topic(qa):
+    qa.previous_topic = "Đăng ký tạm trú mất mấy ngày thì xong?"
+    answer = await qa.answer("Thủ tục này mất bao lâu?")
+    payload = json.loads(qa.llm.run_inference.await_args.args[0].messages[0]["content"])
+    assert payload["options"]["A"]["question"] == qa.previous_topic
+    assert answer == payload["options"]["A"]["answer"]

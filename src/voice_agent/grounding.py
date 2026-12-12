@@ -14,6 +14,12 @@ from .knowledge import normalize
 from .prompts import NOT_FOUND_REPLY
 from .tools import search_knowledge
 
+# Câu chỉ trỏ tới "cái đó / thủ tục này / việc ấy" mà không nêu chủ đề cư trú nào.
+VAGUE_REFERENCE = re.compile(r"\b(cai|thu tuc|viec|van de|giay to|ho so)\s+(do|ay|nay|kia)\b")
+DOMAIN_TERMS = re.compile(
+    r"\b(tam tru|thuong tru|luu tru|tam vang|ho khau|tach ho|cu tru|ct07|vneid)\b"
+)
+
 
 class GroundedQA(FrameProcessor):
     def __init__(self, kb, cfg, llm):
@@ -28,10 +34,14 @@ class GroundedQA(FrameProcessor):
         if key in {"cam on", "cam on ban", "tam biet", "cam on nhe tam biet"}:
             self.previous_topic = None
             return "Cảm ơn bạn, hẹn gặp lại."
-        if key in {"", "cai do lam the nao", "cai do la the nao", "thu tuc ay mat bao lau"}:
-            return "Bạn muốn hỏi về thủ tục nào?"
+        search_query = query
+        if not key or (VAGUE_REFERENCE.search(key) and not DOMAIN_TERMS.search(key)):
+            if not (key and self.previous_topic):
+                return "Bạn muốn hỏi về thủ tục nào?"
+            # Câu nối tiếp ("thủ tục này mất bao lâu?"): tra kèm chủ đề lượt trước.
+            search_query = f"{self.previous_topic} {query}"
 
-        result = search_knowledge(self.kb, self.cfg, query)
+        result = search_knowledge(self.kb, self.cfg, search_query)
         hits = result["results"]
         logger.info("search_knowledge found={} hits={}", result["found"], len(hits))
         previous, self.previous_topic = self.previous_topic, None
@@ -46,7 +56,9 @@ class GroundedQA(FrameProcessor):
         data = {
             "previous_topic": previous,
             "question": query,
-            "options": {str(i): h for i, h in enumerate(hits, 1)},
+            # Khóa chữ cái (A, B, C…), không dùng số: với câu hỏi "mấy ngày?", mô hình
+            # từng trả "15" (số ngày trong câu trả lời) thay vì mã mục "1".
+            "options": {chr(ord("A") + i): h for i, h in enumerate(hits)},
         }
         context = LLMContext(
             messages=[{"role": "user", "content": json.dumps(data, ensure_ascii=False)}]
