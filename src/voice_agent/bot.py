@@ -15,7 +15,7 @@ import uuid
 
 from loguru import logger
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
-from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.frames.frames import EndFrame, LLMRunFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -30,6 +30,7 @@ from pipecat.turns.user_mute.always_user_mute_strategy import AlwaysUserMuteStra
 from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
+from .idle import IdleAction, IdleTracker
 from .knowledge import KnowledgeBase
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
@@ -55,8 +56,11 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
             vad_analyzer=build_vad(cfg),
             # Không cho chen ngang: tắt mic phía agent trong lúc bot đang nói.
             user_mute_strategies=[] if cfg.allow_interruptions else [AlwaysUserMuteStrategy()],
+            # Im lặng USER_IDLE_SECS giây sau khi bot nói xong -> on_user_turn_idle (0 = tắt).
+            user_idle_timeout=cfg.user_idle_secs,
         ),
     )
+    idle = IdleTracker(language=cfg.language)
 
     pipeline = Pipeline(
         [
@@ -77,6 +81,22 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
+
+    @user_aggregator.event_handler("on_user_turn_started")
+    async def on_user_turn_started(aggregator, strategy):
+        idle.on_user_spoke()
+
+    @user_aggregator.event_handler("on_user_turn_idle")
+    async def on_user_turn_idle(aggregator):
+        action, text = idle.on_idle()
+        logger.info("User idle {}s -> {}", cfg.user_idle_secs, action.value)
+        context.add_message({"role": "assistant", "content": text})
+        transcript.write("assistant", text, idle=action.value)
+        frames = [TTSSpeakFrame(text)]
+        if action is IdleAction.GOODBYE:
+            # EndFrame đi sau câu chào trong pipeline nên bot nói hết rồi mới đóng phiên.
+            frames.append(EndFrame())
+        await worker.queue_frames(frames)
 
     @user_aggregator.event_handler("on_user_turn_stopped")
     async def on_user_turn_stopped(aggregator, strategy, message):
