@@ -1,10 +1,82 @@
 [
-  {"question": "mình ở trọ thì làm tạm trú cần những giấy tờ gì", "expect": "Thuê trọ, ở nhờ thì hồ sơ đăng ký tạm trú cần giấy tờ gì?"},
-  {"question": "le phi dang ky tam tru bao nhieu tien", "expect": "Lệ phí đăng ký tạm trú hết bao nhiêu tiền?"},
-  {"question": "tạm trú sắp hết hạn thì gia hạn kiểu gì", "expect": "Gia hạn tạm trú khi sắp hết hạn thế nào?"},
-  {"question": "bạn đến nhà chơi ngủ lại một đêm có cần báo không", "expect": "Khách, bạn bè ngủ lại qua đêm có phải thông báo lưu trú không?"},
-  {"question": "nhà đi thuê có nhập thường trú được không", "expect": "Nhà thuê, ở nhờ có đăng ký thường trú được không?"},
-  {"question": "xin giấy CT07 xác nhận cư trú ở chỗ nào", "expect": "Xin giấy xác nhận thông tin cư trú CT07 ở đâu, có giá trị bao lâu?"},
-  {"question": "giá vàng hôm nay bao nhiêu", "expect": null},
-  {"question": "thời tiết Hà Nội ngày mai", "expect": null}
+  {
+    "question": "Em thuê trọ thì cần giấy tờ gì để làm tạm trú ạ?",
+    "expect": "Thuê trọ, ở nhờ thì hồ sơ đăng ký tạm trú cần giấy tờ gì?"
+  },
+  {
+    "question": "Nhà đi thuê có được đăng ký thường trú luôn không?",
+    "expect": "Nhà thuê, ở nhờ có đăng ký thường trú được không?"
+  },
+  {
+    "question": "Có khách đến ngủ lại sau 11 giờ đêm thì báo lưu trú lúc nào?",
+    "expect": "Khách, bạn bè ngủ lại qua đêm có phải thông báo lưu trú không?"
+  },
+  {
+    "question": "Đi làm xa bao lâu thì phải khai báo tạm vắng?",
+    "expect": "Khi nào phải khai báo tạm vắng?"
+  },
+  {
+    "question": "Mình muốn đổi giấy phép lái xe thì đến đâu?",
+    "expect": null
+  },
+  {
+    "question": "Chuyển sang phường khác đi học hai tháng có phải đăng ký tạm trú không?",
+    "expect": "Khi nào phải đăng ký tạm trú?"
+  },
+  {
+    "question": "nop ho so tam tru online qua dau",
+    "expect": "Nộp hồ sơ đăng ký tạm trú ở đâu, có làm online được không?"
+  },
+  {
+    "question": "Cho mình hỏi làm tạm trú mấy ngày mới có kết quả?",
+    "expect": "Đăng ký tạm trú mất mấy ngày thì xong?"
+  },
+  {
+    "question": "Đăng ký tạm trú qua VNeID có mất lệ phí không?",
+    "expect": "Lệ phí đăng ký tạm trú hết bao nhiêu tiền?"
+  },
+  {
+    "question": "tam tru toi da duoc may nam mot lan",
+    "expect": "Thời hạn tạm trú tối đa là bao lâu?"
+  },
+  {
+    "question": "Tạm trú sắp hết hạn thì phải gia hạn trước mấy ngày?",
+    "expect": "Gia hạn tạm trú khi sắp hết hạn thế nào?"
+  },
+  {
+    "question": "Bỏ phòng trọ đi nửa năm có bị xóa tạm trú không?",
+    "expect": "Bị xóa đăng ký tạm trú khi nào?"
+  },
+  {
+    "question": "Quên đăng ký tạm trú thì bị phạt bao nhiêu tiền vậy?",
+    "expect": "Không đăng ký tạm trú, thường trú bị phạt bao nhiêu?"
+  },
+  {
+    "question": "Lệ phí cấp lại hộ chiếu bị mất là bao nhiêu?",
+    "expect": null
+  },
+  {
+    "question": "Phân biệt nơi thường trú với nơi tạm trú giúp em nhé",
+    "expect": "Thường trú khác tạm trú ở điểm nào?"
+  },
+  {
+    "question": "Vợ muốn nhập hộ khẩu về nhà chồng cần chuẩn bị gì?",
+    "expect": "Vợ chồng, con cái nhập hộ khẩu về ở với người thân cần gì?"
+  },
+  {
+    "question": "Bé mới sinh thì bao giờ phải đăng ký cư trú cho con?",
+    "expect": "Trẻ em dưới 6 tuổi, trẻ mới sinh đăng ký cư trú ra sao?"
+  },
+  {
+    "question": "muon tach ho khau phai dap ung dieu kien nao",
+    "expect": "Tách hộ khẩu cần điều kiện gì?"
+  },
+  {
+    "question": "Giấy CT07 dùng được bao lâu kể từ ngày cấp?",
+    "expect": "Xin giấy xác nhận thông tin cư trú CT07 ở đâu, có giá trị bao lâu?"
+  },
+  {
+    "question": "Chủ nhà tăng tiền thuê giữa hợp đồng thì mình có quyền đòi lại tiền cọc không?",
+    "expect": null
+  }
 ]
