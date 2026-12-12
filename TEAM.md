@@ -2,15 +2,15 @@
 
 Chỉ điền file này nếu **làm nhóm (2–3 người)**. Làm cá nhân thì không cần điền.
 
-Tên nhóm:
-Lớp (L3A / L3B):
+Tên nhóm: Maushold
+Lớp (L3A / L3B): L3B
 
 ## Thành viên
 
 | STT | Họ tên | MSSV | Vai trò | Phần việc chính |
 | --- | --- | --- | --- | --- |
 | 1 | | | Trưởng nhóm | |
-| 2 | | | Thành viên | |
+| 2 | Hoàng Xuân Lĩnh | 2A202604017 | Thành viên | CP1 + CP2: chạy baseline, knowledge base, persona, `ARCHITECTURE.md` mục 1 |
 | 3 | | | Thành viên | |
 
 ## Phần cá nhân
@@ -18,8 +18,19 @@ Lớp (L3A / L3B):
 Mỗi thành viên tạo một mục riêng, đổi tiêu đề `HoVaTen-MSSV` thành họ tên không dấu và MSSV của
 mình, rồi tự viết.
 
-## HoVaTen-MSSV
+## HoangXuanLinh-2A202604017
 
 - Phần việc đã làm:
-- Commit / file chính:
+  - CP1: cài đặt, chạy baseline, hỏi 5 câu bằng giọng nói và ghi lại vấn đề từ log, transcript.
+  - CP2: viết knowledge base 20 mục về đăng ký cư trú, đổi tên, câu chào và persona của agent, sửa tạm bộ
+    eval cho khớp tài liệu mới, viết mục 1 của `ARCHITECTURE.md`.
+- Commit / file chính: `knowledge/faq.md`, `.env.example`, `eval/questions.json`, `ARCHITECTURE.md` mục 1,
+  `TEAM.md` (các commit có tiền tố `CP2`).
 - Điều học được:
+  - Độ trễ không chỉ do model. Ở baseline, từ lúc ngừng nói đến lúc bot cất tiếng trung bình khoảng 6 giây
+    (7 lượt); 5 lượt trong số đó phải chờ thêm 1,5 đến 2,4 giây sau khi STT đã xong, vì bộ phát hiện
+    hết lượt (Smart Turn) cho rằng câu chưa nói xong.
+  - STT sai thì các bước sau cũng sai. "VAD" bị nghe thành "VDA", "VAR", "VAY" nên agent không tìm được tài
+    liệu, dù knowledge base có mục này.
+  - Heading chứa từ người dùng hay nói giúp tìm đúng mục. Tài liệu pháp luật phải kiểm tra ngày hiệu lực, vì
+    quy định cư trú đã thay đổi trong năm 2026.
