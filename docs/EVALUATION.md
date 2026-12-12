@@ -1,9 +1,13 @@
 # Đánh giá end-to-end
 
-Báo cáo giữ riêng các phiên giọng nói trước khi sửa và kiểm tra văn bản sau khi sửa.
-Chưa tìm thấy log gốc của `69f321e1`, `22598960`, `309189a5`, `5719d671`, `adec9610`
-trên máy rà soát. Các trích đoạn và mốc giờ dưới đây do nhóm ghi lại trước đó.
-Phiên `1b858e8e` không được dùng thay thế.
+Báo cáo tách hai phần: mục 2–5 là các phiên giọng nói đo trên pipeline cũ (LLM tự gọi tool và
+soạn câu trả lời), mục 6 là kiểm tra bằng văn bản trên pipeline hiện tại (`GroundedQA`).
+
+Log gốc của các phiên `69f321e1`, `22598960`, `309189a5`, `5719d671`, `adec9610` gồm transcript
+`logs/transcript-<session>.jsonl` và log server (TTFB, `tool=search_knowledge`, `Bot started speaking`),
+lưu trên máy của Lâm, nơi chạy các phiên. Theo [RULES.md](../RULES.md), `logs/` không được commit; mọi
+mốc giờ và độ trễ dưới đây được tính lại trực tiếp từ các file đó. Phiên `1b858e8e` (máy khác) không
+được dùng thay thế.
 
 ## 1. Retrieval offline
 
@@ -84,12 +88,13 @@ Tính trên mọi câu đã hỏi bằng giọng ở cấu hình chốt: câu ev
    từ chối đúng, nhưng ở câu 20 (tiền cọc) nó tự đưa lời khuyên "xem lại điều khoản hợp đồng… hỏi
    Công an phường", không có trong tài liệu: đây là lỗi grounding duy nhất trong đánh giá. Câu này nói
    về thuê nhà nên mô hình coi là gần domain và trả lời bằng kiến thức chung. Bản sửa sau lần đo được kiểm tra ở mục 6.
-3. **Latency cao, 4–7 s (LLM + STT).** Mỗi câu có tool gọi LLM hai lần (chọn tool, rồi trả lời), mỗi
-   lần 0.7–2.0 s, cộng STT 1–2 s vì `gpt-4o-transcribe` không streaming. Câu đầu phiên quay video mất
+3. **Latency cao, 4–7 s (LLM + STT).** Ở pipeline cũ, mỗi câu có tool gọi LLM hai lần (chọn tool, rồi
+   trả lời), mỗi lần 0.7–2.0 s, cộng STT 1–2 s vì `gpt-4o-transcribe` không streaming. Câu đầu phiên quay video mất
    7.2 s (STT 2.0 s, LLM 2.0 s + 1.5 s). Phần chờ VAD (0.2 s) rất nhỏ so với các phần này. Đề xuất:
    STT streaming (Deepgram), giảm `LLM_MAX_TOKENS`; điểm số tool cho thấy retrieval vẫn đúng khi STT
    nghe sai ("thấy rõ" vẫn ra mục hồ sơ tạm trú, score 0.622), nên lỗi chính là tốc độ chứ không phải
-   độ chính xác.
+   độ chính xác. Pipeline hiện tại chỉ gọi LLM một lần để chọn mục (0.6–1.1 s, đo bằng văn bản ở mục 6)
+   nên phần LLM được kỳ vọng giảm, nhưng độ trễ bằng giọng của pipeline mới chưa được đo.
 
 ## 5. Bài nâng cao D — xử lý im lặng
 
@@ -112,21 +117,23 @@ Bản trước khi sửa grounding có 63 test đạt.
 
 ## 6. Kiểm tra sau khi sửa grounding bằng văn bản
 
-Đưa nguyên câu trong `eval/questions.json` vào `GroundedQA.answer` ở ngưỡng 0.24.
-Mô hình OpenAI `gpt-4.1-mini` chọn mục, chương trình trả nội dung từ FAQ. Lần đầu
-các câu 6, 8, 11, 15, 16 gặp HTTP 400 vì truyền hai giới hạn token. Sau khi bỏ
-giới hạn trùng, kết quả đối chiếu với `expect` như sau.
+Gọi `GroundedQA.answer` với LLM thật (`build_llm` của bot, OpenAI `gpt-4.1-mini`, cấu hình chốt,
+`KB_MIN_SCORE=0.24`) trên cả 20 câu của `eval/questions.json` và 10 câu thêm (hội thoại nối tiếp,
+câu mơ hồ, câu ngoài phạm vi diễn đạt khác bộ eval). Không đi qua micro, STT hay TTS. Đo ngày
+12/12/2026 trên máy của Lâm.
 
-| Câu | Kết quả lần chạy lại |
-| --- | --- |
-| 6 | Đúng mục khi nào phải đăng ký tạm trú |
-| 8 | Đúng mục thời gian giải quyết tạm trú |
-| 11 | Đúng mục gia hạn tạm trú |
-| 15 | Đúng mục so sánh thường trú và tạm trú |
-| 16 | Đúng mục nhập hộ khẩu về với người thân |
-| 20 | Từ chối tiền cọc trước khi gọi LLM ở cả hai lần |
+| Lần chạy | Eval (20 câu) | 10 câu thêm | Ghi chú |
+| --- | ---: | ---: | --- |
+| Bản của Hiếu (khóa mục là số `1`, `2`, `3`) | 19 / 20 | 9 / 10 | Câu 11 "gia hạn trước **mấy ngày**?" bị từ chối: LLM trả `"15"` (số ngày trong câu trả lời) thay vì mã mục `"1"`. Lặp riêng câu 11: 1/5 lần ở temperature 0.3, 2/20 lần ở temperature 0. Câu "Thủ tục **này** mất bao lâu?" bị từ chối vì chỉ 3 câu mơ hồ viết sẵn mới được hỏi lại |
+| Sau khi đổi khóa mục sang chữ cái `A`, `B`, `C` và nhận diện câu mơ hồ theo mẫu | 20 / 20 (chạy 2 lần) | 10 / 10 | Lặp 20 lần cho 5 câu hỏi "mấy ngày / bao lâu": 100/100 lần chọn đúng `A`. Thời gian chọn mục 0.6–1.1 s |
 
-Các thử nghiệm này không đi qua micro, STT hoặc TTS. Phạm vi voice vẫn là
-15/20 và lỗi câu 20 ở lần đo đầu vẫn được giữ nguyên. Kiểm thử mô phỏng
-trong [test grounding](../tests/test_grounding.py) dùng mô hình giả lập để thử
-mã mục không hợp lệ, lời khuyên tự sinh, hết thời gian chờ và các câu ngoài phạm vi.
+10 câu thêm: "Em mới thuê phòng trọ, có phải đăng ký tạm trú không?" → "Vậy cần giấy tờ gì?" → "Thế có
+tốn tiền không?" (3 lượt nối tiếp đều ra đúng mục), giá vàng, căn cước, giữ tiền đặt cọc, làm lại hộ
+chiếu (từ chối), "Cái đó làm thế nào?" và "Thủ tục này mất bao lâu?" (hỏi lại thủ tục nào), "Cảm ơn
+nhé, tạm biệt.".
+
+Câu 20 (tiền cọc), câu 5 và câu 14 có `found=false` ngay ở bước tra cứu nên bị từ chối trước khi gọi
+LLM. Phạm vi voice vẫn là 15/20 và lỗi câu 20 ở lần đo giọng vẫn được giữ nguyên ở mục 2.
+[`tests/test_grounding.py`](../tests/test_grounding.py) dùng LLM giả lập để thử mã mục không hợp lệ
+(`"15"`, `"1"`, `"Z"`…), lời khuyên tự sinh, hết thời gian chờ, câu ngoài phạm vi và câu mơ hồ có / không
+có chủ đề trước đó.

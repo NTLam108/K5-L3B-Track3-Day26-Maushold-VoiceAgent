@@ -52,12 +52,15 @@ lực sau 31/12/2026, sau ngày này phải cập nhật lại các mục về l
 
 ## 3. Grounding và an toàn
 
-[GroundedQA](src/voice_agent/grounding.py) xử lý riêng lời chào, tạm biệt và một số
-câu cần làm rõ. Với câu hỏi kiến thức, chương trình gọi `search_knowledge` bằng nguyên
+[GroundedQA](src/voice_agent/grounding.py) xử lý riêng lời chào, tạm biệt và câu mơ hồ:
+câu chỉ trỏ "cái đó / thủ tục này / việc ấy" mà không nêu chủ đề cư trú thì bot hỏi lại "Bạn
+muốn hỏi về thủ tục nào?", hoặc tra kèm chủ đề lượt trước nếu đang có. Với câu hỏi kiến thức, chương trình gọi `search_knowledge` bằng nguyên
 văn STT trước khi gọi LLM. Nếu không tìm thấy, hoặc câu có cụm từ chỉ tiền cọc, hộ
 chiếu hay giấy phép lái xe, bot từ chối và gợi ý chủ đề cư trú.
 
-Nếu có kết quả, [prompt](src/voice_agent/prompts.py) yêu cầu chọn mã mục hoặc 0.
+Nếu có kết quả, [prompt](src/voice_agent/prompts.py) yêu cầu trả khóa chữ cái của mục (`A`, `B`,
+`C`) hoặc `X`. Khóa là chữ, không phải số, vì với câu "gia hạn trước mấy ngày?" mô hình từng trả
+`15` (số ngày) thay cho mã mục `1`, xem `docs/EVALUATION.md` mục 6.
 Chỉ mã có trong kết quả lần tra này mới được chuyển thành lời đọc từ FAQ. Đầu ra
 khác bị từ chối. Lỗi dịch vụ có thông báo thử lại. Cách này hạn chế lời khuyên tự
 sinh nhưng vẫn có thể chọn nhầm mục hoặc bỏ sót câu nối tiếp thiếu từ khóa.
@@ -75,8 +78,10 @@ nhận dạng giọng nói hoặc chất lượng câu trả lời cuối cùng.
 
 ## 4. Thí nghiệm tuning
 
-Các số đo sau thuộc phiên bản trước khi sửa grounding. Chưa có log gốc trên
-máy đối chiếu. Cần đo lại nếu muốn so sánh độ trễ của phiên bản mới.
+Các số đo sau thuộc pipeline trước khi sửa grounding (LLM gọi tool rồi soạn câu trả lời), tính
+từ log server và transcript lưu trên máy của Lâm (`logs/` không commit theo RULES). Thời gian chờ
+VAD là phần chung của hai pipeline nên kết luận chọn mốc VAD vẫn áp dụng; độ trễ tuyệt đối của
+pipeline mới chưa được đo bằng giọng.
 
 Dùng câu 1–5 trong `eval/questions.json` theo cùng thứ tự cho mỗi cấu hình. Bốn câu đầu
 lần lượt hỏi về tạm trú, thường trú, lưu trú và tạm vắng. Câu đổi giấy phép lái xe cần
@@ -101,21 +106,26 @@ Cách tính từ log server: latency = dòng `Bot started speaking` trừ đi
 **Cách đọc kết quả.** Mốc 0.2 s có trung bình cả 5 câu là
 (12.0 + 8.9 + 4.4 + 5.0 + 3.0) / 5 = 6.66 s, làm tròn 6.7 s. Bỏ hẳn hai câu
 đầu do tạp âm thì (4.4 + 5.0 + 3.0) / 3 = 4.13 s, làm tròn 4.1 s. Số 4.4 s
-trong nhận xét hàng 1 là ước tính khác trên cả năm câu, lấy mốc phát ngôn cuối
-trước khi bot trả lời thay vì lượt đầu. Thiếu mốc gốc từng lượt để tái tính
-ước tính này nên không dùng nó để xếp hạng.
+trong nhận xét hàng 1 tính trên cả năm câu nhưng lấy mốc là lượt cuối trước khi bot trả lời
+(bỏ thời gian LLM chạy lại vì lượt tạp âm): 4.9 / 4.6 / 4.4 / 5.0 / 3.0 s, trung bình 4.4 s. Ở
+hàng 1 và 2 không có lượt tạp âm nên hai cách tính trùng nhau (5.5 s). So cùng cách tính,
+0.2 s nhanh hơn 0.6 s và 1.0 s khoảng 1.1 s.
 
-**Quyết định.** Giữ `VAD_STOP_SECS=0.2` làm mốc mặc định vì cả ba cấu hình đều
-đúng 5/5 và không ghi nhận bot nói chen. Nếu tính đủ mọi lượt thì hai cấu hình
-còn lại cùng nhanh hơn trong lần đo này (5.5 s). Tạp âm khác nhau giữa các phiên
-và mỗi phiên chỉ có năm câu nên chưa thể kết luận cấu hình nào nhanh nhất.
+**Quyết định.** Giữ `VAD_STOP_SECS=0.2`. Cả ba mốc đều đúng 5/5 và không lần nào bot nói chen
+khi người hỏi chưa dứt câu (Smart Turn vẫn chờ khi đoán câu chưa xong), nên chờ lâu hơn không đổi
+được gì: so cùng cách tính, 0.2 s nhanh hơn ~1.1 s, và ở 1.0 s câu ngập ngừng vẫn bị tách đôi
+(câu 4). Nếu tính cả thời gian LLM chạy lại vì tạp âm thì 0.2 s chậm nhất (6.7 s); tạp âm chỉ xuất
+hiện ở phiên 0.2 s, và thời gian chờ VAD không quyết định một đoạn tạp âm có thành lượt hay không,
+nên đó là rủi ro môi trường, xử lý bằng `VAD_CONFIDENCE` hoặc lọc transcript. Trade-off: người hỏi
+hay ngập ngừng có thể dùng 0.6 s, chậm hơn ~1 s. Mỗi mốc chỉ 5 câu và STT dao động 0.9–2.6 s, nên
+đây là kết luận định tính.
 
 ## 5. Failure policy
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
 | Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Offline: 3/3 câu ngoài phạm vi trả `found=false` (`voice-agent eval`). Bằng giọng: 5/6 từ chối đúng (giấy phép lái xe, giá vàng ×2, căn cước, hộ chiếu). **Sai 1**: câu tiền cọc, LLM không gọi tool và đưa lời khuyên ngoài tài liệu. Chỉ câu hộ chiếu gọi tool (`found=false`). Bản sau CP5 đã sửa theo mục 3, xem `docs/EVALUATION.md` mục 4 |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn (quy tắc 6 trong system prompt) | Có. "Cái đó là thế nào?" → bot hỏi "Bạn muốn mình giải thích rõ về phần nào…?". STT nghe "thuê trọ" thành "thấy rõ" vẫn ra đúng mục. Lượt tạp âm bị dịch thành chữ nước ngoài thì bot nói "Bạn vui lòng hỏi rõ hơn…" |
+| STT nghe sai / câu mơ hồ | Hỏi lại "Bạn muốn hỏi về thủ tục nào?" khi câu chỉ trỏ "cái đó / thủ tục này" mà không nêu chủ đề (`GroundedQA`); transcript tạp âm không khớp mục nào thì từ chối | Pipeline cũ, bằng giọng: "Cái đó là thế nào?" → bot hỏi lại; "thuê trọ" nghe thành "thấy rõ" vẫn ra đúng mục. Pipeline hiện tại, bằng văn bản: "Cái đó làm thế nào?", "Thủ tục này mất bao lâu?" → hỏi lại (`docs/EVALUATION.md` mục 6, `tests/test_grounding.py`) |
 | Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`: bot dừng phát ngay, nghe câu mới; transcript ghi `interrupted=true` cho lượt bị ngắt | Có (video, phiên `5719d671`): bot đọc mức phạt từ 17:47:17, người dùng chen lúc 17:47:22, lượt đó ghi `interrupted=true`, bot trả lời câu mới về lệ phí. Đi kèm rủi ro: tạp âm cũng ngắt được bot (2 lượt ở phiên `69f321e1`) |
 | Provider lỗi 401/429/timeout | `voice-agent check --online` gọi thử API trước khi chạy và báo rõ provider lỗi | 401: đã thử với key sai, kết quả `✗ openai: key bị từ chối (HTTP 401)`, mã thoát 1. 429/timeout chưa thử |
 | Người dùng im lặng lâu | Sau `USER_IDLE_SECS` (15 s) bot hỏi "Bạn còn câu hỏi nào không?"; im lặng lần hai thì chào và đóng phiên (bài nâng cao D) | Logic: 10 test trong `tests/test_idle.py` đạt. Theo ghi chép ngoài đoạn video được chia sẻ: hỏi lại sau 15.0 s, chào sau thêm 15.0 s, `EndFrame` đóng pipeline. Trước bài D, Pipecat chỉ huỷ pipeline im lặng sau 300 s |
