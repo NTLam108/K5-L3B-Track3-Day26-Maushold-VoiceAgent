@@ -1,6 +1,6 @@
 """Voice agent hỏi đáp — pipeline Pipecat.
 
-    Mic ─► transport.input ─► STT ─► user aggregator ─► LLM (+tool search_knowledge)
+    Mic ─► transport.input ─► STT ─► user aggregator ─► GroundedQA (search_knowledge → LLM chọn mục)
          ─► TTS ─► transport.output ─► Loa
                                    └─► assistant aggregator (lưu lịch sử hội thoại)
 
@@ -14,8 +14,7 @@ import os
 import uuid
 
 from loguru import logger
-from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
-from pipecat.frames.frames import EndFrame, LLMRunFrame, TTSSpeakFrame
+from pipecat.frames.frames import EndFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -30,11 +29,11 @@ from pipecat.turns.user_mute.always_user_mute_strategy import AlwaysUserMuteStra
 from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
+from .grounding import GroundedQA
 from .idle import IdleAction, IdleTracker
 from .knowledge import KnowledgeBase
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
-from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
 
 
@@ -47,9 +46,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     stt = build_stt(cfg)
     llm = build_llm(cfg, build_system_prompt(cfg))
     tts = build_tts(cfg)
-    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
-
-    context = LLMContext(tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]))
+    context = LLMContext()
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
@@ -67,6 +64,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
             transport.input(),
             stt,
             user_aggregator,
+            GroundedQA(kb, cfg, llm),
             llm,
             tts,
             transport.output(),
@@ -108,15 +106,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
 
     @worker.rtvi.event_handler("on_client_ready")
     async def on_client_ready(rtvi):
-        if cfg.greeting:
-            context.add_message({"role": "assistant", "content": cfg.greeting})
-            transcript.write("assistant", cfg.greeting, greeting=True)
-            await worker.queue_frames([TTSSpeakFrame(cfg.greeting)])
-        else:
-            context.add_message(
-                {"role": "developer", "content": "Hãy chào và giới thiệu bản thân trong một câu."}
-            )
-            await worker.queue_frames([LLMRunFrame()])
+        greeting = cfg.greeting or f"Xin chào, mình là {cfg.agent_name}."
+        context.add_message({"role": "assistant", "content": greeting})
+        transcript.write("assistant", greeting, greeting=True)
+        await worker.queue_frames([TTSSpeakFrame(greeting, append_to_context=False)])
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):

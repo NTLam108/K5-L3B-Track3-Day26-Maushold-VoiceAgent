@@ -43,13 +43,16 @@ mình, rồi tự viết.
 - Commit CP3 `1b6b7bc` gồm `eval/questions.json` và `.env.example`.
   Phương pháp đo và cấu hình được ghi ở `ARCHITECTURE.md` mục 2, 3, 4 và 6.
 
+- Điều học được từ CP3 và CP4: bộ tra cứu có thể đúng 20/20 nhưng bot vẫn trả lời sai nếu bỏ qua tra cứu. Cần kiểm tra cả câu cuối phát ra loa.
+
 ## NguyenTrongLam-2A202603817
 
 - Phần việc đã làm:
   - Bài nâng cao D: bot hỏi lại khi người dùng im lặng `USER_IDLE_SECS` giây, lần hai chào và đóng phiên;
     thêm biến `.env`, validate cấu hình và 10 test mới.
   - Kiểm tra failure policy (lỗi 401 với key sai), viết `ARCHITECTURE.md` mục 5.
-  - CP5: hỏi bằng giọng nói 20 câu eval, điền `docs/EVALUATION.md`, quay video demo, chạy `submission-check`.
+  - CP5: hỏi bằng giọng nói 15/20 câu eval (chưa hỏi câu 6, 8, 11, 15, 16), điền `docs/EVALUATION.md`, quay video demo, chạy `submission-check`.
 - Commit / file chính: `src/voice_agent/idle.py`, `src/voice_agent/bot.py`, `src/voice_agent/config.py`,
   `tests/test_idle.py`, `.env.example`, `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 5, `report/README.md`.
 - Điều học được:
+  - Khi thử ngắt lời, cần đối chiếu transcript với âm thanh vì tạp âm cũng có thể tạo cờ `interrupted=true`.

@@ -16,13 +16,13 @@ Link video: https://drive.google.com/file/d/1IlBjUSJXWblRcFcPfVpcplo3wwRt5XXf/vi
 Thư mục nhóm: https://drive.google.com/drive/folders/19JTUIpPobnX2oAV6IlHDmnbpx4xYBnel?usp=sharing
 
 Trong video (phiên `5719d671`): câu hỏi giấy tờ tạm trú được trả lời đúng tài liệu, câu "giá vàng hôm
-nay" bị từ chối, bot đang đọc mức phạt thì bị ngắt lời và chuyển sang trả lời lệ phí, cuối cùng người
-dùng im lặng nên bot hỏi lại rồi chào và đóng phiên (bài nâng cao D).
+nay" bị từ chối, bot đang đọc mức phạt thì bị ngắt lời và chuyển sang trả lời lệ phí. Video kết thúc trước phần thử im lặng.
+Số liệu bài D do nhóm ghi riêng trong [báo cáo đánh giá](../docs/EVALUATION.md).
 
 ## Khai báo sử dụng AI
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
 | Claude Code (Claude Opus) | Lâm: viết code và test bài nâng cao D (`idle.py`, `bot.py`, `config.py`, `tests/test_idle.py`), khung `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 5, kịch bản hỏi thử. Số liệu và transcript do nhóm tự đo. |
-| | Lĩnh: |
-| | Hiếu: |
+| Chưa xác nhận | Lĩnh chưa cung cấp thông tin về công cụ và phạm vi sử dụng. |
+| OpenAI Codex | Hiếu dùng để viết câu hỏi CP3, chạy eval, so sánh ngưỡng, chuẩn bị bảng CP4, sửa cơ chế tra cứu, bổ sung test, CI và rà soát tài liệu. |

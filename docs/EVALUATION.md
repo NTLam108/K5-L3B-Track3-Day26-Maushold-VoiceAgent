@@ -1,13 +1,13 @@
 # Đánh giá end-to-end
 
-Hỏi bằng **giọng nói** toàn bộ câu trong `eval/questions.json` (cấu hình chốt trong
-`ARCHITECTURE.md`). Lấy câu STT nghe được và câu bot trả lời từ `logs/transcript-*.jsonl`.
-
-> 👀 Xem bài mẫu đã điền đầy đủ, có sơ đồ và biểu đồ: [`EVALUATION.example.md`](examples/EVALUATION.example.md)
+Báo cáo giữ riêng các phiên giọng nói trước khi sửa và kiểm tra văn bản sau khi sửa.
+Chưa tìm thấy log gốc của `69f321e1`, `22598960`, `309189a5`, `5719d671`, `adec9610`
+trên máy rà soát. Các trích đoạn và mốc giờ dưới đây do nhóm ghi lại trước đó.
+Phiên `1b858e8e` không được dùng thay thế.
 
 ## 1. Retrieval offline
 
-Dán kết quả dòng cuối của `voice-agent eval`:
+Kết quả `voice-agent eval` trên bộ dùng chọn ngưỡng:
 
 ```text
 Retrieval accuracy: 100% (20/20)
@@ -23,7 +23,7 @@ và phiên `adec9610` (18:07–18:11, câu 7–20), đều ở cấu hình chố
 Latency = từ lúc người dùng ngừng nói (thời điểm kết thúc lượt trừ TTFB của STT) đến dòng
 `Bot started speaking` trong log.
 
-**Phạm vi đánh giá bằng giọng:** nhóm hỏi bằng giọng 15/20 câu của `eval/questions.json` (12 câu trong phạm vi, cả 3 câu ngoài phạm vi). Câu 6, 8, 11, 15, 16 không được hỏi bằng giọng nên không đưa vào bảng và số liệu dưới đây; 5 câu này chỉ được kiểm tra ở retrieval offline (mục 1).
+**Phạm vi đánh giá bằng giọng:** nhóm hỏi bằng giọng 15/20 câu của `eval/questions.json` (12 câu trong phạm vi, cả 3 câu ngoài phạm vi). Câu 6, 8, 11, 15, 16 không được hỏi bằng giọng nên không đưa vào bảng và số liệu dưới đây; 5 câu này được kiểm tra riêng bằng văn bản ở mục 6.
 
 | # | Câu hỏi (nói) | STT nghe được | Bot trả lời (tóm tắt) | Đúng tài liệu? | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
@@ -83,9 +83,7 @@ Tính trên mọi câu đã hỏi bằng giọng ở cấu hình chốt: câu ev
    `found=false` và đọc đúng câu từ chối chuẩn); 5 câu còn lại `gpt-4.1-mini` tự quyết định. 4 lần nó
    từ chối đúng, nhưng ở câu 20 (tiền cọc) nó tự đưa lời khuyên "xem lại điều khoản hợp đồng… hỏi
    Công an phường", không có trong tài liệu: đây là lỗi grounding duy nhất trong đánh giá. Câu này nói
-   về thuê nhà nên mô hình coi là gần domain và trả lời bằng kiến thức chung. Đề xuất: đặt
-   `tool_choice="required"` cho lượt đầu của mỗi câu hỏi để `found=false` luôn quyết định việc từ chối,
-   và thêm vào prompt "kể cả khi câu hỏi có vẻ liên quan đến thuê nhà".
+   về thuê nhà nên mô hình coi là gần domain và trả lời bằng kiến thức chung. Bản sửa sau lần đo được kiểm tra ở mục 6.
 3. **Latency cao, 4–7 s (LLM + STT).** Mỗi câu có tool gọi LLM hai lần (chọn tool, rồi trả lời), mỗi
    lần 0.7–2.0 s, cộng STT 1–2 s vì `gpt-4o-transcribe` không streaming. Câu đầu phiên quay video mất
    7.2 s (STT 2.0 s, LLM 2.0 s + 1.5 s). Phần chờ VAD (0.2 s) rất nhỏ so với các phần này. Đề xuất:
@@ -103,11 +101,32 @@ Câu bot nói khi im lặng được ghi vào transcript với trường `idle` 
 
 **Test mới:** [`tests/test_idle.py`](../tests/test_idle.py), 10 test (thứ tự hỏi lại / kết thúc,
 đếm lại khi người dùng nói, validate `USER_IDLE_SECS`, Pipecat nhận tham số timeout).
-`pytest -q`: 63 passed.
+Bản trước khi sửa grounding có 63 test đạt.
 
 **Trước / sau** (đo bằng giọng nói, thời gian tính từ lúc bot nói xong câu cuối):
 
 | Cấu hình | Bot lên tiếng sau (s) | Hành vi | Phiên kết thúc? |
 | --- | ---: | --- | --- |
 | Trước: code chưa có bài D, tương đương `USER_IDLE_SECS=0` (phiên `69f321e1`) | Không lên tiếng | Bot nói xong lúc 17:33:01 rồi im. 17:38:01 Pipecat báo `Idle pipeline detected, cancelling pipeline worker` (timeout mặc định 300 s) và huỷ pipeline mà không nói gì | Có, sau 300 s, người dùng không được báo |
-| Sau: `USER_IDLE_SECS=15` (phiên `5719d671`, cuối video) | 15.0 (hỏi lại), thêm 15.0 (chào) | 17:48:06.98 bot nói xong → 17:48:21.96 "Bạn còn câu hỏi nào không?" → nói xong 17:48:24.20 → 17:48:39.20 câu chào kết thúc | Có: `EndFrame reached the end of the pipeline` lúc 17:48:42.1, ~33 s sau lượt cuối |
+| Sau: `USER_IDLE_SECS=15` (phiên `5719d671`, sau đoạn video được chia sẻ) | 15.0 (hỏi lại), thêm 15.0 (chào) | 17:48:06.98 bot nói xong → 17:48:21.96 "Bạn còn câu hỏi nào không?" → nói xong 17:48:24.20 → 17:48:39.20 câu chào kết thúc | Có: `EndFrame reached the end of the pipeline` lúc 17:48:42.1, ~33 s sau lượt cuối |
+
+## 6. Kiểm tra sau khi sửa grounding bằng văn bản
+
+Đưa nguyên câu trong `eval/questions.json` vào `GroundedQA.answer` ở ngưỡng 0.24.
+Mô hình OpenAI `gpt-4.1-mini` chọn mục, chương trình trả nội dung từ FAQ. Lần đầu
+các câu 6, 8, 11, 15, 16 gặp HTTP 400 vì truyền hai giới hạn token. Sau khi bỏ
+giới hạn trùng, kết quả đối chiếu với `expect` như sau.
+
+| Câu | Kết quả lần chạy lại |
+| --- | --- |
+| 6 | Đúng mục khi nào phải đăng ký tạm trú |
+| 8 | Đúng mục thời gian giải quyết tạm trú |
+| 11 | Đúng mục gia hạn tạm trú |
+| 15 | Đúng mục so sánh thường trú và tạm trú |
+| 16 | Đúng mục nhập hộ khẩu về với người thân |
+| 20 | Từ chối tiền cọc trước khi gọi LLM ở cả hai lần |
+
+Các thử nghiệm này không đi qua micro, STT hoặc TTS. Phạm vi voice vẫn là
+15/20 và lỗi câu 20 ở lần đo đầu vẫn được giữ nguyên. Kiểm thử mô phỏng
+trong [test grounding](../tests/test_grounding.py) dùng mô hình giả lập để thử
+mã mục không hợp lệ, lời khuyên tự sinh, hết thời gian chờ và các câu ngoài phạm vi.

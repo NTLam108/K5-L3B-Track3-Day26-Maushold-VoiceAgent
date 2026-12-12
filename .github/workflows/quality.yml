@@ -3,6 +3,7 @@ name: quality
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,9 +19,11 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]"
+      - run: cp .env.example .env
       - run: ruff check .
       - run: pytest -q
       - name: Retrieval eval (offline)
         run: voice-agent eval
         env:
           OPENAI_API_KEY: sk-ci-placeholder-not-used
+      - run: voice-agent submission-check
