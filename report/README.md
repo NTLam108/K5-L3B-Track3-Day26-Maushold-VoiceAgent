@@ -24,5 +24,5 @@ Số liệu bài D do nhóm ghi riêng trong [báo cáo đánh giá](../docs/EVA
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
 | Claude Code (Claude Opus) | Lâm: viết code và test bài nâng cao D (`idle.py`, `bot.py`, `config.py`, `tests/test_idle.py`), khung `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 5, kịch bản hỏi thử. Số liệu và transcript do nhóm tự đo. |
-| Chưa xác nhận | Lĩnh chưa cung cấp thông tin về công cụ và phạm vi sử dụng. |
+| Claude Code (Claude Opus) | Lĩnh: cài đặt môi trường, hỗ trợ tra cứu nguồn và soạn `knowledge/faq.md`, persona trong `.env.example`, bộ eval tạm ở CP2, `ARCHITECTURE.md` mục 1; hướng dẫn phân tích log, transcript CP1 và soạn nháp mục cá nhân trong `TEAM.md`. Lĩnh tự chạy agent và hỏi bằng giọng nói để lấy số liệu CP1. Lĩnh check và update lại các nội dung do AI tạo ra|
 | OpenAI Codex | Hiếu dùng để viết câu hỏi CP3, chạy eval, so sánh ngưỡng, chuẩn bị bảng CP4, sửa cơ chế tra cứu, bổ sung test, CI và rà soát tài liệu. |
