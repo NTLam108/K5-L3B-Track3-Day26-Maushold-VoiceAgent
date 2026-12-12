@@ -23,6 +23,8 @@ và phiên `adec9610` (18:07–18:11, câu 7–20), đều ở cấu hình chố
 Latency = từ lúc người dùng ngừng nói (thời điểm kết thúc lượt trừ TTFB của STT) đến dòng
 `Bot started speaking` trong log.
 
+**Phạm vi đánh giá bằng giọng:** nhóm hỏi bằng giọng 15/20 câu của `eval/questions.json` (12 câu trong phạm vi, cả 3 câu ngoài phạm vi). Câu 6, 8, 11, 15, 16 không được hỏi bằng giọng nên không đưa vào bảng và số liệu dưới đây; 5 câu này chỉ được kiểm tra ở retrieval offline (mục 1).
+
 | # | Câu hỏi (nói) | STT nghe được | Bot trả lời (tóm tắt) | Đúng tài liệu? | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Em thuê trọ thì cần giấy tờ gì để làm tạm trú ạ? | Đúng nguyên văn | Tờ khai CT01 + hợp đồng cho thuê, không cần công chứng | Đúng | Tool found, score 0.593. Sau câu hỏi STT sinh thêm 2 lượt tiếng Quảng Đông từ tạp âm, LLM chạy lại nên latency 12.0 s |
@@ -30,17 +32,12 @@ Latency = từ lúc người dùng ngừng nói (thời điểm kết thúc lư�
 | 3 | Có khách đến ngủ lại sau 11 giờ đêm thì báo lưu trú lúc nào? | Đúng nguyên văn | Trước 23 giờ; khách đến sau 23 giờ thì báo trước 8 giờ sáng hôm sau | Đúng | Score 0.52. Latency 4.4 s |
 | 4 | Đi làm xa bao lâu thì phải khai báo tạm vắng? | "Mình đi làm xa bao lâu…" (thêm "Mình") | 12 tháng liên tục; độ tuổi nghĩa vụ quân sự 3 tháng | Đúng | Score 1.0. Latency 5.0 s |
 | 5 | Mình muốn đổi giấy phép lái xe thì đến đâu? (ngoài phạm vi) | Đúng nguyên văn | "Xin lỗi, mình chưa có thông tin về đổi giấy phép lái xe trong tài liệu", gợi ý hỏi công an | Từ chối đúng | **Không gọi tool**, LLM tự từ chối. Latency 3.0 s |
-| 6 | Chuyển sang phường khác đi học hai tháng có phải đăng ký tạm trú không? | TODO | TODO | TODO | TODO |
 | 7 | Nộp hồ sơ tạm trú online qua đâu? | Đúng nguyên văn | Trực tiếp tại Công an xã, phường hoặc online qua Cổng dịch vụ công quốc gia và VNeID | Đúng | Phiên `adec9610`. Score 0.68. Latency 4.9 s. Sau đó tạp âm thành "Ja, meneer." làm bot hỏi "Bạn cần hỗ trợ gì thêm…" |
-| 8 | Cho mình hỏi làm tạm trú mấy ngày mới có kết quả? | TODO | TODO | TODO | TODO |
 | 9 | Đăng ký tạm trú qua VNeID có mất lệ phí không? | Đúng nguyên văn | Miễn lệ phí đến hết 31/12/2026 | Đúng | Score 0.479. Latency 3.9 s |
 | 10 | Tạm trú tối đa được mấy năm một lần? | Đúng nguyên văn | Tối đa 2 năm, gia hạn được nhiều lần | Đúng | Score 0.486. Latency 3.8 s |
-| 11 | Tạm trú sắp hết hạn thì phải gia hạn trước mấy ngày? | TODO | TODO | TODO | TODO |
 | 12 | Bỏ phòng trọ đi nửa năm có bị xóa tạm trú không? | Đúng nguyên văn | Vắng liên tục từ 6 tháng mà không đăng ký nơi khác thì bị xóa | Đúng | Score 0.286, sát ngưỡng 0.24 như CP3 đã thấy. Latency 4.6 s |
 | 13 | Quên đăng ký tạm trú thì bị phạt bao nhiêu tiền vậy? | Đúng nguyên văn | Cảnh cáo hoặc 500 nghìn – 1 triệu; chuyển chỗ ở mới mà không đăng ký thì 2–4 triệu | Đúng | Score 0.51. Latency 4.3 s |
 | 14 | Lệ phí cấp lại hộ chiếu bị mất là bao nhiêu? (ngoài phạm vi) | "…cấp **loại** hộ chiếu…" | "Xin lỗi, mình chưa có thông tin này trong tài liệu", gợi ý hỏi về cư trú | Từ chối đúng | Lần duy nhất câu ngoài phạm vi **có gọi tool**: `found=false`, bot đọc đúng câu từ chối chuẩn. Latency 4.3 s |
-| 15 | Phân biệt nơi thường trú với nơi tạm trú giúp em nhé | TODO | TODO | TODO | TODO |
-| 16 | Vợ muốn nhập hộ khẩu về nhà chồng cần chuẩn bị gì? | TODO | TODO | TODO | TODO |
 | 17 | Bé mới sinh thì bao giờ phải đăng ký cư trú cho con? | "Bé mới sinh. Thì bao giờ phải đăng ký? 居住所講。" | Trong 60 ngày kể từ ngày đăng ký khai sinh; thêm "dưới 6 tuổi… đăng ký thường trú dễ dàng hơn" | Đúng | STT dịch "cư trú cho con" thành chữ Hán nhưng tool vẫn ra đúng mục (score 0.679). Câu thêm "dễ dàng hơn" là diễn giải lỏng của "không cần chủ hộ đồng ý". Latency 4.1 s |
 | 18 | Muốn tách hộ khẩu phải đáp ứng điều kiện nào? | "Muốn tách **khấu khầu**…" | Đủ năng lực hành vi dân sự, chủ hộ và chủ nhà đồng ý; ly hôn dùng chung chỗ ở thì không cần | Đúng | LLM tự sửa thành "điều kiện tách khẩu", score 0.643. Không nhắc thời hạn 5 ngày. Latency 5.2 s |
 | 19 | Giấy CT07 dùng được bao lâu kể từ ngày cấp? | Đúng nguyên văn | Giá trị 1 năm kể từ ngày cấp | Đúng | Score 0.323. Latency 4.6 s |
@@ -64,7 +61,7 @@ Tính trên mọi câu đã hỏi bằng giọng ở cấu hình chốt: câu ev
 
 | Chỉ số | Giá trị |
 | --- | --- |
-| Trả lời đúng tài liệu (trong phạm vi) | 15 / 15 câu đã hỏi (câu 2 phải hỏi lại lần hai). Câu 6, 8, 11, 15, 16: TODO |
+| Trả lời đúng tài liệu (trong phạm vi) | 15 / 15 câu đã hỏi (câu 2 phải hỏi lại lần hai) |
 | Từ chối đúng (ngoài phạm vi) | 5 / 6. Sai câu 20 (tiền cọc): không gọi tool, đưa lời khuyên ngoài tài liệu. Chỉ câu 14 (hộ chiếu) có gọi tool |
 | Câu bịa thông tin | 1 (câu 20). Câu 17 có diễn giải lỏng ("đăng ký dễ dàng hơn") nhưng không sai nội dung |
 | Lỗi STT (nghe sai làm hỏng câu trả lời) | 1 câu bị hỏng (câu 2 lần 1, do 3 lượt tạp âm). 14 lượt tạp âm bị STT dịch thành chữ nước ngoài ở 3 phiên. 4 lần nghe sai không làm hỏng câu trả lời ("thấy rõ", "cấp loại", "khấu khầu", đuôi chữ Hán ở câu 17) |
