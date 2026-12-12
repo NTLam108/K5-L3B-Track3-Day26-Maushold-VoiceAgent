@@ -16,7 +16,29 @@ Mic ─► WebRTC ─► VAD ─► STT ─► LLM ◄──► search_knowledge
 Loa ◄── WebRTC ◄──────── TTS ◄──┘
 ```
 
-TODO: domain đã chọn, người dùng mục tiêu, phạm vi câu hỏi agent được trả lời.
+**Luồng xử lý:** trình duyệt gửi âm thanh qua WebRTC. VAD xác định lúc người dùng nói xong, STT chuyển
+giọng nói thành chữ, LLM gọi tool `search_knowledge` để tra `knowledge/faq.md` rồi soạn câu trả lời,
+TTS đọc câu trả lời và gửi lại qua WebRTC. Từng lượt thoại được ghi vào `logs/transcript-<session>.jsonl`.
+
+**Domain:** thủ tục đăng ký cư trú của công dân Việt Nam ở trong nước, theo Luật Cư trú 2020 đã sửa đổi
+bởi Luật 118/2025/QH15 (hiệu lực 01/7/2026). Danh sách văn bản và link tra cứu nằm ở đầu
+[`knowledge/faq.md`](knowledge/faq.md).
+
+**Người dùng mục tiêu:** sinh viên, người đi làm thuê trọ và chủ nhà trọ, cần hỏi nhanh điều kiện, hồ sơ,
+thời hạn, lệ phí trước khi làm thủ tục.
+
+**Trong phạm vi (20 mục):**
+
+- Tạm trú: khi nào phải đăng ký, hồ sơ, nơi nộp, thời hạn, lệ phí, gia hạn, bị xóa đăng ký.
+- Thường trú: nhà thuê, nhà riêng, nhập hộ về với người thân, trẻ em, chuyển chỗ ở, tách hộ.
+- Thông báo lưu trú, khai báo tạm vắng, giấy xác nhận cư trú CT07, mức phạt với cá nhân.
+
+**Ngoài phạm vi:** cư trú của người nước ngoài; hộ chiếu, căn cước, kết hôn, đất đai; tư vấn tranh chấp
+hoặc hồ sơ cá nhân cụ thể; mọi chủ đề không liên quan (giá vàng, thời tiết). Agent phải từ chối và gợi ý
+chủ đề khác. Agent chỉ cung cấp thông tin tham khảo, không thay thế cơ quan công an.
+
+**Giới hạn theo thời gian:** nội dung tra cứu ngày 12/12/2026. Chính sách miễn lệ phí qua VNeID hết hiệu
+lực sau 31/12/2026, sau ngày này phải cập nhật lại các mục về lệ phí.
 
 ## 2. Thành phần và cấu hình chốt
 
