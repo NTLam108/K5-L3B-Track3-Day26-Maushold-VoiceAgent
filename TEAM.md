@@ -11,7 +11,7 @@ Lớp (L3A / L3B): L3B
 | --- | --- | --- | --- | --- |
 | 1 | | | Trưởng nhóm | |
 | 2 | Hoàng Xuân Lĩnh | 2A202604017 | Thành viên | CP1 + CP2: chạy baseline, knowledge base, persona, `ARCHITECTURE.md` mục 1 |
-| 3 | | | Thành viên | |
+| 3 | Vũ Xuân Hiếu | 2A202603860 | Thành viên | CP3 + CP4, đánh giá tra cứu và thử nghiệm thời gian chờ VAD |
 
 ## Phần cá nhân
 
@@ -34,3 +34,11 @@ mình, rồi tự viết.
     liệu, dù knowledge base có mục này.
   - Heading chứa từ người dùng hay nói giúp tìm đúng mục. Tài liệu pháp luật phải kiểm tra ngày hiệu lực, vì
     quy định cư trú đã thay đổi trong năm 2026.
+
+## VuXuanHieu-2A202603860
+
+- CP3 đã kiểm tra 17 câu trong phạm vi và 3 câu ngoài phạm vi. Khi tăng
+  `KB_MIN_SCORE` từ 0.20 lên 0.24, kết quả tăng từ 19/20 lên 20/20 trên cùng bộ câu.
+- CP4 đã chuẩn bị 5 câu cố định và 3 cấu hình VAD để đo bằng giọng nói.
+- Commit CP3 `1b6b7bc` gồm `eval/questions.json` và `.env.example`.
+  Phương pháp đo và cấu hình được ghi ở `ARCHITECTURE.md` mục 2, 3, 4 và 6.
