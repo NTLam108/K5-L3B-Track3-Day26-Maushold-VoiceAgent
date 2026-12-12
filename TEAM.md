@@ -50,9 +50,26 @@ mình, rồi tự viết.
 - Phần việc đã làm:
   - Bài nâng cao D: bot hỏi lại khi người dùng im lặng `USER_IDLE_SECS` giây, lần hai chào và đóng phiên;
     thêm biến `.env`, validate cấu hình và 10 test mới.
-  - Kiểm tra failure policy (lỗi 401 với key sai), viết `ARCHITECTURE.md` mục 5.
-  - CP5: hỏi bằng giọng nói 15/20 câu eval (chưa hỏi câu 6, 8, 11, 15, 16), điền `docs/EVALUATION.md`, quay video demo, chạy `submission-check`.
+  - CP4: đo bằng giọng 3 mức `VAD_STOP_SECS` (0.2 / 0.6 / 1.0), tính độ trễ từng lượt từ log server.
+  - CP5: hỏi bằng giọng nói 15/20 câu eval (chưa hỏi câu 6, 8, 11, 15, 16), điền `docs/EVALUATION.md`,
+    quay video demo, kiểm tra failure policy (lỗi 401 với key sai), viết `ARCHITECTURE.md` mục 5.
+  - Sau khi Hiếu chuyển sang `GroundedQA`: sửa lỗi LLM trả nhầm "15" thay cho mã mục (đổi khóa sang chữ
+    cái), nhận diện câu mơ hồ theo mẫu, kiểm tra lại 20 câu eval với LLM thật.
 - Commit / file chính: `src/voice_agent/idle.py`, `src/voice_agent/bot.py`, `src/voice_agent/config.py`,
-  `tests/test_idle.py`, `.env.example`, `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 5, `report/README.md`.
+  `src/voice_agent/grounding.py`, `tests/test_idle.py`, `tests/test_grounding.py`, `.env.example`,
+  `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 4–5, `report/README.md`.
 - Điều học được:
-  - Khi thử ngắt lời, cần đối chiếu transcript với âm thanh vì tạp âm cũng có thể tạo cờ `interrupted=true`.
+  - Retrieval đúng 100% offline chưa có nghĩa là bot trả lời đúng. Khi LLM tự quyết có gọi tool hay không,
+    nó bỏ qua tra cứu với 5/6 câu ngoài phạm vi và tự khuyên về tiền cọc. Phải kiểm tra câu bot thật sự
+    nói ra, và nên để chương trình (không phải mô hình) quyết định việc tra cứu.
+  - Độ trễ chủ yếu nằm ở STT và LLM (mỗi phần 1–2 s), không phải ở VAD. Tăng `VAD_STOP_SECS` từ 0.2 lên
+    0.6 hay 1.0 chậm thêm ~1 s mà không giảm lần cắt lời nào, vì Smart Turn đã tự chờ khi câu chưa xong.
+    TTFB của STT trong log đã gồm thời gian chờ VAD, nên phải hiểu đúng log mới tính đúng độ trễ.
+  - STT vẫn "nghe" ra câu tiếng Quảng Đông, Lào, Hàn từ tạp âm dù đã đặt `language=vi` và dùng tai nghe.
+    Mỗi lượt tạp âm làm LLM chạy lại và có thể tạo cờ `interrupted=true`, nên khi thử ngắt lời cần đối
+    chiếu transcript với âm thanh.
+  - Đầu ra của LLM phải được kiểm tra như dữ liệu không tin cậy, và phải thử lặp nhiều lần với mô hình
+    thật. Mã mục dạng số bị lẫn với số trong nội dung ("gia hạn trước mấy ngày?" → "15"); đặt temperature 0
+    cũng không hết, đổi sang chữ cái mới hết.
+  - Với pipeline Pipecat, thứ tự frame quyết định hành vi: đưa `EndFrame` vào sau câu chào cuối thì bot
+    nói hết rồi mới đóng phiên.
