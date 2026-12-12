@@ -78,10 +78,10 @@ nhận dạng giọng nói hoặc chất lượng câu trả lời cuối cùng.
 
 ## 4. Thí nghiệm tuning
 
-Các số đo sau thuộc pipeline trước khi sửa grounding (LLM gọi tool rồi soạn câu trả lời), tính
-từ log server và transcript lưu trên máy của Lâm (`logs/` không commit theo RULES). Thời gian chờ
-VAD là phần chung của hai pipeline nên kết luận chọn mốc VAD vẫn áp dụng; độ trễ tuyệt đối của
-pipeline mới chưa được đo bằng giọng.
+Hàng 0–2 đo trên pipeline trước khi sửa grounding (LLM gọi tool rồi soạn câu trả lời); hàng 3 đo
+trên pipeline hiện tại (`GroundedQA`) với cùng 5 câu. Tất cả tính từ log server và transcript lưu
+trên máy của Lâm (`logs/` không commit theo RULES). Thời gian chờ VAD là phần chung của hai
+pipeline nên kết luận chọn mốc VAD vẫn áp dụng.
 
 Dùng câu 1–5 trong `eval/questions.json` theo cùng thứ tự cho mỗi cấu hình. Bốn câu đầu
 lần lượt hỏi về tạm trú, thường trú, lưu trú và tạm vắng. Câu đổi giấy phép lái xe cần
@@ -102,6 +102,7 @@ Cách tính từ log server: latency = dòng `Bot started speaking` trừ đi
 | 0 | VAD 0.2 s (gốc) | 6.7 | 0 | 5 / 5 | Phiên `69f321e1`. Latency từng câu 12.0 / 8.9 / 4.4 / 5.0 / 3.0 s; bỏ câu 1–2 bị tạp âm làm chạy lại thì TB 4.1 s. Không lần nào bot nói chen khi người hỏi chưa dứt câu, nhưng có 7 lượt tạp âm bị STT dịch thành chữ nước ngoài, làm câu 2 phải hỏi lại. Câu 5 từ chối đúng nhưng không gọi tool |
 | 1 | VAD 0.6 s | 5.5 | 0 | 5 / 5 | Phiên `22598960`. Latency từng câu 7.6 / 5.7 / 5.3 / 4.6 / 4.3 s (câu 1 log thiếu TTFB của STT nên tính từ lúc STT bắt đầu trừ 0.6 s; với 4 câu kia hai cách tính khớp nhau). Không có lượt tạp âm nào, không bị cắt lời. So với hàng 0 khi bỏ ảnh hưởng tạp âm (4.4 s, tính từ lượt cuối trước khi bot nói), chậm hơn ~1.1 s: 0.4 s do chờ VAD thêm, phần còn lại do STT dao động (câu 1 STT mất 2.6 s). STT nghe "thuê trọ" thành "thấy trọ" nhưng vẫn ra đúng mục. Câu 5 vẫn không gọi tool |
 | 2 | VAD 1.0 s | 5.5 | 0 | 5 / 5 | Phiên `309189a5`. Latency từng câu 6.2 / 5.5 / 5.6 / 6.5 / 3.9 s. Không có lượt tạp âm. Câu 4 người hỏi ngừng hơn 1 s giữa câu nên bị tách thành "Đi làm xa bao lâu?" và "thì phải khai báo tạm vắng."; bot không nói chen, Pipecat huỷ lượt suy luận đầu và trả lời trên cả hai đoạn, kết quả đúng. TTFB của STT (đã gồm thời gian chờ VAD) 1.8–2.3 s, so với 0.9–1.4 s ở hàng 0. Câu 5 vẫn không gọi tool |
+| 3 | Pipeline `GroundedQA` (bản đang nộp), VAD 0.2 s | 2.8 | 0 | 5 / 5 | Phiên `fea8c283`. Latency từng câu 3.1 / 3.0 / 3.0 / 3.0 / 1.9 s. Mỗi câu chỉ gọi LLM một lần để chọn mục (0.9–1.2 s), câu 5 bị từ chối ngay ở bước tra cứu nên không gọi LLM. STT 1.2–1.5 s, TTS 0.6–0.7 s. Không có lượt tạp âm. Bot đọc nguyên văn mục FAQ nên câu trả lời dài hơn pipeline cũ |
 
 **Cách đọc kết quả.** Mốc 0.2 s có trung bình cả 5 câu là
 (12.0 + 8.9 + 4.4 + 5.0 + 3.0) / 5 = 6.66 s, làm tròn 6.7 s. Bỏ hẳn hai câu
@@ -124,11 +125,11 @@ hay ngập ngừng có thể dùng 0.6 s, chậm hơn ~1 s. Mỗi mốc chỉ 5 
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Offline: 3/3 câu ngoài phạm vi trả `found=false` (`voice-agent eval`). Bằng giọng: 5/6 từ chối đúng (giấy phép lái xe, giá vàng ×2, căn cước, hộ chiếu). **Sai 1**: câu tiền cọc, LLM không gọi tool và đưa lời khuyên ngoài tài liệu. Chỉ câu hộ chiếu gọi tool (`found=false`). Bản sau CP5 đã sửa theo mục 3, xem `docs/EVALUATION.md` mục 4 |
-| STT nghe sai / câu mơ hồ | Hỏi lại "Bạn muốn hỏi về thủ tục nào?" khi câu chỉ trỏ "cái đó / thủ tục này" mà không nêu chủ đề (`GroundedQA`); transcript tạp âm không khớp mục nào thì từ chối | Pipeline cũ, bằng giọng: "Cái đó là thế nào?" → bot hỏi lại; "thuê trọ" nghe thành "thấy rõ" vẫn ra đúng mục. Pipeline hiện tại, bằng văn bản: "Cái đó làm thế nào?", "Thủ tục này mất bao lâu?" → hỏi lại (`docs/EVALUATION.md` mục 6, `tests/test_grounding.py`) |
-| Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`: bot dừng phát ngay, nghe câu mới; transcript ghi `interrupted=true` cho lượt bị ngắt | Có (video, phiên `5719d671`): bot đọc mức phạt từ 17:47:17, người dùng chen lúc 17:47:22, lượt đó ghi `interrupted=true`, bot trả lời câu mới về lệ phí. Đi kèm rủi ro: tạp âm cũng ngắt được bot (2 lượt ở phiên `69f321e1`) |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Offline: 3/3 câu ngoài phạm vi trả `found=false` (`voice-agent eval`). Pipeline cũ, bằng giọng: 5/6 từ chối đúng; **sai 1** ở câu tiền cọc (LLM không gọi tool, tự đưa lời khuyên). Pipeline hiện tại, bằng giọng (phiên `fea8c283`): 2/2 từ chối đúng, gồm chính câu tiền cọc (`found=false`, không gọi LLM, 1.9 s), xem `docs/EVALUATION.md` mục 7 |
+| STT nghe sai / câu mơ hồ | Hỏi lại "Bạn muốn hỏi về thủ tục nào?" khi câu chỉ trỏ "cái đó / thủ tục này" mà không nêu chủ đề (`GroundedQA`); transcript tạp âm không khớp mục nào thì từ chối | Pipeline cũ, bằng giọng: "Cái đó là thế nào?" → bot hỏi lại; "thuê trọ" nghe thành "thấy rõ" vẫn ra đúng mục. Pipeline hiện tại, bằng văn bản: "Cái đó làm thế nào?", "Thủ tục này mất bao lâu?" → hỏi lại (`docs/EVALUATION.md` mục 6, `tests/test_grounding.py`). Bằng giọng: **chưa đạt**, STT nghe "Cái đó" thành "Ta đó" nên câu không khớp mẫu và bị từ chối thay vì hỏi lại. Bù lại, STT nghe "Em thuê trọ… tạm trú" thành "Em kê cho chị… tạp chú" vẫn ra đúng mục |
+| Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`: bot dừng phát ngay, nghe câu mới; transcript ghi `interrupted=true` cho lượt bị ngắt | Có (video, phiên `5719d671`): bot đọc mức phạt từ 17:47:17, người dùng chen lúc 17:47:22, lượt đó ghi `interrupted=true`, bot trả lời câu mới về lệ phí. Pipeline hiện tại (phiên `fea8c283`): tương tự, ngắt lúc đọc mức phạt, bot đọc mục lệ phí sau 2.5 s. Đi kèm rủi ro: tạp âm cũng ngắt được bot (2 lượt ở phiên `69f321e1`) |
 | Provider lỗi 401/429/timeout | `voice-agent check --online` gọi thử API trước khi chạy và báo rõ provider lỗi | 401: đã thử với key sai, kết quả `✗ openai: key bị từ chối (HTTP 401)`, mã thoát 1. 429/timeout chưa thử |
-| Người dùng im lặng lâu | Sau `USER_IDLE_SECS` (15 s) bot hỏi "Bạn còn câu hỏi nào không?"; im lặng lần hai thì chào và đóng phiên (bài nâng cao D) | Logic: 10 test trong `tests/test_idle.py` đạt. Theo ghi chép ngoài đoạn video được chia sẻ: hỏi lại sau 15.0 s, chào sau thêm 15.0 s, `EndFrame` đóng pipeline. Trước bài D, Pipecat chỉ huỷ pipeline im lặng sau 300 s |
+| Người dùng im lặng lâu | Sau `USER_IDLE_SECS` (15 s) bot hỏi "Bạn còn câu hỏi nào không?"; im lặng lần hai thì chào và đóng phiên (bài nâng cao D) | Logic: 10 test trong `tests/test_idle.py` đạt. Bằng giọng, từ log: phiên `5719d671` (pipeline cũ, sau đoạn video được chia sẻ) và phiên `fea8c283` (pipeline hiện tại) đều hỏi lại sau 15.0 s, chào sau thêm 15.0 s, `EndFrame` đóng pipeline. Trước bài D, Pipecat chỉ huỷ pipeline im lặng sau 300 s |
 
 ## 6. Reproducibility
 

@@ -1,7 +1,8 @@
 # Đánh giá end-to-end
 
-Báo cáo tách hai phần: mục 2–5 là các phiên giọng nói đo trên pipeline cũ (LLM tự gọi tool và
-soạn câu trả lời), mục 6 là kiểm tra bằng văn bản trên pipeline hiện tại (`GroundedQA`).
+Báo cáo tách ba phần: mục 2–5 là các phiên giọng nói đo trên pipeline cũ (LLM tự gọi tool và
+soạn câu trả lời), mục 6 là kiểm tra bằng văn bản và mục 7 là kiểm tra bằng giọng nói trên pipeline
+hiện tại (`GroundedQA`).
 
 Log gốc của các phiên `69f321e1`, `22598960`, `309189a5`, `5719d671`, `adec9610` gồm transcript
 `logs/transcript-<session>.jsonl` và log server (TTFB, `tool=search_knowledge`, `Bot started speaking`),
@@ -94,7 +95,7 @@ Tính trên mọi câu đã hỏi bằng giọng ở cấu hình chốt: câu ev
    STT streaming (Deepgram), giảm `LLM_MAX_TOKENS`; điểm số tool cho thấy retrieval vẫn đúng khi STT
    nghe sai ("thấy rõ" vẫn ra mục hồ sơ tạm trú, score 0.622), nên lỗi chính là tốc độ chứ không phải
    độ chính xác. Pipeline hiện tại chỉ gọi LLM một lần để chọn mục (0.6–1.1 s, đo bằng văn bản ở mục 6)
-   nên phần LLM được kỳ vọng giảm, nhưng độ trễ bằng giọng của pipeline mới chưa được đo.
+   nên phần LLM giảm: đo bằng giọng ở mục 7, cùng 5 câu tuning còn trung bình 2.8 s.
 
 ## 5. Bài nâng cao D — xử lý im lặng
 
@@ -137,3 +138,31 @@ LLM. Phạm vi voice vẫn là 15/20 và lỗi câu 20 ở lần đo giọng v�
 [`tests/test_grounding.py`](../tests/test_grounding.py) dùng LLM giả lập để thử mã mục không hợp lệ
 (`"15"`, `"1"`, `"Z"`…), lời khuyên tự sinh, hết thời gian chờ, câu ngoài phạm vi và câu mơ hồ có / không
 có chủ đề trước đó.
+
+## 7. Pipeline hiện tại, bằng giọng nói
+
+Phiên `fea8c283` (12/12/2026, 23:28–23:32), code đang nộp, cấu hình chốt (`VAD_STOP_SECS=0.2`,
+`USER_IDLE_SECS=15`), micro tai nghe. Latency tính như mục 2. Ở câu 8, log thiếu TTFB của STT
+nên tính từ lúc STT bắt đầu trừ 0.2 s.
+
+| # | Câu nói | STT nghe được | Bot nói | Kết quả | Latency (s) |
+| --- | --- | --- | --- | --- | ---: |
+| 1 | Em thuê trọ thì cần giấy tờ gì để làm tạm trú ạ? | Đúng nguyên văn | Mục hồ sơ tạm trú (CT01 + hợp đồng) | Đúng | 3.1 |
+| 2 | Nhà đi thuê có được đăng ký thường trú luôn không? | Đúng nguyên văn | Mục thường trú nhà thuê | Đúng | 3.0 |
+| 3 | Có khách đến ngủ lại sau 11 giờ đêm thì báo lưu trú lúc nào? | Đúng nguyên văn | Mục thông báo lưu trú | Đúng | 3.0 |
+| 4 | Đi làm xa bao lâu thì phải khai báo tạm vắng? | Đúng nguyên văn | Mục khai báo tạm vắng | Đúng | 3.0 |
+| 5 | Mình muốn đổi giấy phép lái xe thì đến đâu? | "…thì **đi** đến đâu?" | "Xin lỗi, mình chưa có thông tin này trong tài liệu. Bạn có thể hỏi về tạm trú hoặc thường trú." | Từ chối đúng (`found=false`) | 1.9 |
+| 6 | Chủ nhà tăng tiền thuê giữa hợp đồng thì mình có quyền đòi lại tiền cọc không? | Đúng nguyên văn | Câu từ chối chuẩn | Từ chối đúng, không còn lời khuyên tự sinh | 1.9 |
+| 7 | Cái đó làm thế nào? | "**Ta** đó làm thế nào?" | Câu từ chối chuẩn | **Chưa đạt**: mong đợi hỏi lại. STT nghe sai chữ "Cái" nên không khớp mẫu câu mơ hồ | 1.7 |
+| 8 | Không đăng ký tạm trú thì bị phạt bao nhiêu? | Đúng nguyên văn | Mục mức phạt, bị ngắt giữa chừng | Đúng, `interrupted=true` | 3.9 |
+| 9 | Khoan, cho mình hỏi lệ phí đăng ký tạm trú thôi. | "Quan. Cho mình hỏi lệ phí đăng ký tạm trú thôi." | Mục lệ phí tạm trú | Đúng | 2.5 |
+| 10 | (im lặng) | — | 15.0 s sau: "Bạn còn câu hỏi nào không?"; thêm 15.0 s: câu chào kết thúc | Đúng, `EndFrame` đóng pipeline lúc 23:32:15 | — |
+
+Một phiên ngắn trước đó (`1031d1da`) chỉ có câu 1: STT nghe thành "Em **kê cho chị** cần giấy tờ gì
+để làm **tạp chú** ạ?" nhưng bot vẫn đọc đúng mục hồ sơ tạm trú.
+
+**So với pipeline cũ** (cùng 5 câu tuning, VAD 0.2 s): latency trung bình 2.8 s so với 4.4 s (tính
+từ lượt cuối) hay 6.7 s (tính đủ lượt tạp âm); đúng 5/5 ở cả hai. Câu tiền cọc chuyển từ trả lời
+ngoài tài liệu sang từ chối. Còn một lỗi: câu mơ hồ bị STT nghe sai thì bot từ chối thay vì hỏi lại.
+Đề xuất: coi câu ngắn không có thuật ngữ cư trú nào mà kết thúc bằng "làm thế nào / mất bao lâu / ở
+đâu" là câu mơ hồ, thay vì dựa vào chữ "cái / thủ tục" ở đầu câu.
