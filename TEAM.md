@@ -9,7 +9,7 @@ Lớp (L3A / L3B): L3B
 
 | STT | Họ tên | MSSV | Vai trò | Phần việc chính |
 | --- | --- | --- | --- | --- |
-| 1 | | | Trưởng nhóm | |
+| 1 | Nguyễn Trọng Lâm | 2A202603817 | Trưởng nhóm | Bài nâng cao D (xử lý im lặng), CP5: đánh giá bằng giọng nói, `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 5, video demo, nộp bài |
 | 2 | Hoàng Xuân Lĩnh | 2A202604017 | Thành viên | CP1 + CP2: chạy baseline, knowledge base, persona, `ARCHITECTURE.md` mục 1 |
 | 3 | Vũ Xuân Hiếu | 2A202603860 | Thành viên | CP3 + CP4, đánh giá tra cứu và thử nghiệm thời gian chờ VAD |
 
@@ -42,3 +42,14 @@ mình, rồi tự viết.
 - CP4 đã chuẩn bị 5 câu cố định và 3 cấu hình VAD để đo bằng giọng nói.
 - Commit CP3 `1b6b7bc` gồm `eval/questions.json` và `.env.example`.
   Phương pháp đo và cấu hình được ghi ở `ARCHITECTURE.md` mục 2, 3, 4 và 6.
+
+## NguyenTrongLam-2A202603817
+
+- Phần việc đã làm:
+  - Bài nâng cao D: bot hỏi lại khi người dùng im lặng `USER_IDLE_SECS` giây, lần hai chào và đóng phiên;
+    thêm biến `.env`, validate cấu hình và 10 test mới.
+  - Kiểm tra failure policy (lỗi 401 với key sai), viết `ARCHITECTURE.md` mục 5.
+  - CP5: hỏi bằng giọng nói 20 câu eval, điền `docs/EVALUATION.md`, quay video demo, chạy `submission-check`.
+- Commit / file chính: `src/voice_agent/idle.py`, `src/voice_agent/bot.py`, `src/voice_agent/config.py`,
+  `tests/test_idle.py`, `.env.example`, `docs/EVALUATION.md`, `ARCHITECTURE.md` mục 5, `report/README.md`.
+- Điều học được:
